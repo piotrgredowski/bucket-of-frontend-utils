@@ -1818,6 +1818,21 @@ const PULL_REFRESH_KEY = 'random-draw-countdown';
           width: 100%;
         }
       }
+
+      /* Phones: the app has no footer, so the action bar rests on the screen edge. */
+      @media (max-width: 480px) {
+        .action-bar {
+          bottom: calc(8px + env(safe-area-inset-bottom));
+        }
+
+        .draw-container {
+          margin-bottom: 0;
+        }
+
+        .draw-container.has-results {
+          min-height: calc(100dvh - 88px);
+        }
+      }
     `,
   ],
 })

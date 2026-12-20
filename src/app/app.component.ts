@@ -344,10 +344,57 @@ import { ThemeService } from './services/theme.service';
         }
       }
 
-      /* Mobile screens */
+      /* Mobile screens: a slim one-line header and no footer, to leave room for the content. */
       @media (max-width: 480px) {
         main.content {
-          padding: 12px;
+          padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+          margin-bottom: 0;
+        }
+
+        .header-content {
+          padding: 4px 10px;
+          gap: 10px;
+        }
+
+        .home-btn {
+          width: 36px;
+          height: 36px;
+        }
+
+        .bucket-icon span {
+          font-size: 18px;
+        }
+
+        .header-info {
+          flex-direction: row;
+          align-items: center;
+          min-width: 0;
+          gap: 0;
+        }
+
+        .title-section {
+          flex-direction: row;
+          align-items: baseline;
+          flex-shrink: 1;
+          min-width: 0;
+          gap: 8px;
+        }
+
+        .app-title {
+          font-size: 1rem;
+          white-space: nowrap;
+        }
+
+        .current-page {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          font-size: 0.8rem;
+        }
+
+        .description-section {
+          display: none;
         }
 
         .header-actions {
@@ -364,39 +411,8 @@ import { ThemeService } from './services/theme.service';
           height: 44px;
         }
 
-        .app-title {
-          font-size: 1.1rem;
-        }
-
-        .description-section {
-          display: none;
-        }
-
         mat-toolbar.footer {
-          flex-direction: row;
-          height: auto;
-          padding: 6px;
-          gap: 4px;
-          font-size: 0.7rem;
-        }
-
-        .btn-text {
           display: none;
-        }
-
-        .report-btn,
-        .feature-btn {
-          min-width: auto;
-          min-height: 44px;
-          padding: 8px;
-          border-radius: 50%;
-        }
-
-        .report-btn mat-icon,
-        .feature-btn mat-icon {
-          font-size: 20px;
-          width: 20px;
-          height: 20px;
         }
       }
     `,
