@@ -432,6 +432,135 @@ describe('RandomDrawComponent', () => {
     expect(component.countdownRemaining).toBe(0);
   });
 
+  describe('sharing a setup', () => {
+    let originalUrl: string;
+
+    beforeEach(() => {
+      originalUrl = window.location.href;
+    });
+
+    afterEach(() => {
+      window.history.replaceState(null, '', originalUrl);
+    });
+
+    function codeFrom(link: string): string {
+      return new URL(link).searchParams.get('setup') as string;
+    }
+
+    function openWith(code: string): RandomDrawComponent {
+      const url = new URL(originalUrl);
+      url.searchParams.set('setup', code);
+      window.history.replaceState(null, '', url.toString());
+      return TestBed.createComponent(RandomDrawComponent).componentInstance;
+    }
+
+    it('given a setup when sharing then the link round-trips every kind of draw', () => {
+      component.collections = [{ name: 'Team', items: ['Ala', 'Zażółć gęślą'] }];
+      component.draws = [
+        { kind: 'number', options: 12 },
+        { kind: 'list', options: 0, listName: 'Team' },
+        { kind: 'list', options: 0, listText: 'Pizza\nSushi' },
+        { kind: 'time', options: 3 },
+        { kind: 'time', options: 1, timeMode: 'list', timeList: '30s "Lub aż do \'stop\'"' },
+      ];
+
+      const link = component.shareLink();
+      const opened = openWith(codeFrom(link));
+
+      expect(link).toContain('?setup=');
+      expect(codeFrom(link)).toMatch(/^[A-Za-z0-9_-]+$/);
+      expect(opened.draws.length).toBe(5);
+      expect(opened.draws[0]).toEqual(jasmine.objectContaining({ kind: 'number', options: 12 }));
+      expect(opened.draws[1]).toEqual(jasmine.objectContaining({ kind: 'list', listText: 'Ala\nZażółć gęślą', listName: '' }));
+      expect(opened.draws[3]).toEqual(jasmine.objectContaining({ kind: 'time', options: 3, timeMode: 'range' }));
+      expect(opened.draws[4].timeList).toBe('30s "Lub aż do \'stop\'"');
+    });
+
+    it('given a shared link when opening then loads it right away and cleans the address', () => {
+      component.draws = [{ kind: 'number', options: 7 }];
+      const code = codeFrom(component.shareLink());
+      const opened = openWith(code);
+
+      expect(opened.draws.length).toBe(1);
+      expect(opened.draws[0].options).toBe(7);
+      expect(opened.setupOpen).toBeTrue();
+      expect(opened.statusMessage).toContain('Loaded the shared setup');
+      expect(new URL(window.location.href).searchParams.has('setup')).toBeFalse();
+    });
+
+    it('given a shared link when opening then the loaded setup is remembered after a reload', () => {
+      component.draws = [{ kind: 'number', options: 7 }, { kind: 'number', options: 8 }];
+      const opened = openWith(codeFrom(component.shareLink()));
+      opened.ngDoCheck();
+
+      const reopened = TestBed.createComponent(RandomDrawComponent).componentInstance;
+
+      expect(reopened.draws.map((draw) => draw.options)).toEqual([7, 8]);
+    });
+
+    it('given a different setup in this browser when opening a link then keeps the old one as a saved setup', () => {
+      component.draws = [{ kind: 'number', options: 7 }];
+      const code = codeFrom(component.shareLink());
+      window.localStorage.setItem(CURRENT_KEY, JSON.stringify([{ kind: 'number', options: 99 }]));
+
+      const opened = openWith(code);
+
+      expect(opened.draws[0].options).toBe(7);
+      expect(opened.setups.map((saved) => saved.name)).toEqual(['Before shared link']);
+      expect(opened.setups[0].draws[0].options).toBe(99);
+      expect(opened.statusMessage).toContain('Before shared link');
+    });
+
+    it('given the same setup already in this browser when opening a link then makes no backup', () => {
+      component.draws = [{ kind: 'number', options: 7 }];
+      const code = codeFrom(component.shareLink());
+      window.localStorage.setItem(CURRENT_KEY, JSON.stringify([{ kind: 'number', options: 7 }]));
+
+      const opened = openWith(code);
+
+      expect(opened.setups).toEqual([]);
+    });
+
+    it('given garbage in the link when opening then ignores it', () => {
+      for (const bad of ['not-valid!!', btoa('{"v":2,"d":[]}'), btoa('{"v":1,"d":[]}')]) {
+        const opened = openWith(bad);
+        expect(opened.draws.length).withContext(bad).toBe(2);
+        expect(opened.statusMessage).withContext(bad).toBe('');
+      }
+    });
+
+    it('given the share button when clicked then copies the link and shows it', async () => {
+      const writeText = jasmine.createSpy('writeText').and.resolveTo();
+      spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({ writeText } as unknown as Clipboard);
+
+      await component.shareSetup();
+
+      expect(writeText).toHaveBeenCalledWith(component.shareUrl);
+      expect(component.shareUrl).toContain('setup=');
+      expect(component.statusMessage).toContain('copied');
+    });
+
+    it('given no clipboard access when sharing then still shows the link to copy by hand', async () => {
+      spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({
+        writeText: () => Promise.reject(new Error('denied')),
+      } as unknown as Clipboard);
+
+      await component.shareSetup();
+
+      expect(component.shareUrl).toContain('setup=');
+      expect(component.statusMessage).toContain('Copy the link');
+    });
+
+    it('given an oversized setup when sharing then refuses with a message', async () => {
+      component.draws = [{ kind: 'list', options: 0, listText: 'x'.repeat(9000) }];
+
+      await component.shareSetup();
+
+      expect(component.shareUrl).toBe('');
+      expect(component.errorMessage).toContain('too large');
+    });
+  });
+
   describe('keep screen on', () => {
     let release: jasmine.Spy;
     let request: jasmine.Spy;

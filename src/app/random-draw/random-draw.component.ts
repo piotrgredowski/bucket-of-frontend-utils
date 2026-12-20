@@ -24,6 +24,19 @@ interface DrawResult {
   note?: string;
 }
 
+interface SharedDraw {
+  k: 'n' | 'l' | 't';
+  o?: number;
+  t?: string;
+  m?: 'l';
+  tl?: string;
+}
+
+interface SharedSetup {
+  v: 1;
+  d: SharedDraw[];
+}
+
 interface SavedSetup {
   name: string;
   draws: DrawSlot[];
@@ -38,6 +51,10 @@ const STORAGE_KEY = 'bucket-of-frontend-utils.random-draw.collections';
 const SOUND_KEY = 'bucket-of-frontend-utils.random-draw.sound';
 const CURRENT_SETUP_KEY = 'bucket-of-frontend-utils.random-draw.current-setup';
 const SETUPS_KEY = 'bucket-of-frontend-utils.random-draw.setups';
+const SHARE_PARAM = 'setup';
+const MAX_SHARE_LINK_LENGTH = 8000;
+const MAX_SHARED_DRAWS = 30;
+const BACKUP_SETUP_NAME = 'Before shared link';
 
 @Component({
   selector: 'app-random-draw',
@@ -310,6 +327,25 @@ const SETUPS_KEY = 'bucket-of-frontend-utils.random-draw.setups';
               <p class="hint">
                 The setup you are using is remembered automatically in this browser.
                 Save it with a name to bring the whole set of draws back later.
+              </p>
+
+              <div class="manage-actions single share-actions">
+                <button mat-stroked-button type="button" class="share-setup-button" (click)="shareSetup()">
+                  <mat-icon>share</mat-icon>
+                  Share setup
+                </button>
+              </div>
+              <input
+                class="share-link"
+                *ngIf="shareUrl"
+                type="text"
+                readonly
+                aria-label="Link to share this setup"
+                [value]="shareUrl"
+                (focus)="$any($event.target).select()"
+              />
+              <p class="hint" *ngIf="shareUrl">
+                Anyone with this link can load the setup. Items from saved lists are included in the link.
               </p>
             </section>
 
@@ -1641,6 +1677,18 @@ const SETUPS_KEY = 'bucket-of-frontend-utils.random-draw.setups';
         font-weight: 600;
       }
 
+      /* ---- sharing ---- */
+      .share-actions {
+        margin-top: 12px;
+      }
+
+      .share-link {
+        width: 100%;
+        margin-top: 10px;
+        font-size: 0.85rem;
+        text-overflow: ellipsis;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .result-row {
           animation: none;
@@ -1755,6 +1803,7 @@ export class RandomDrawComponent implements OnDestroy, DoCheck {
   errorMessage = '';
   statusMessage = '';
 
+  shareUrl = '';
   keepAwake = false;
   private wakeLock: WakeLockSentinel | null = null;
   private lastPersistedDraws = '';
@@ -1768,6 +1817,7 @@ export class RandomDrawComponent implements OnDestroy, DoCheck {
     if (stored) {
       this.draws = stored;
     }
+    this.applySharedFromUrl(stored);
     this.lastPersistedDraws = JSON.stringify(this.draws);
   }
 
@@ -2402,6 +2452,138 @@ export class RandomDrawComponent implements OnDestroy, DoCheck {
       });
     }
     return draws.length > 0 ? draws : null;
+  }
+
+  /** Builds a link that carries the whole setup as base64url JSON. */
+  shareLink(): string {
+    const payload: SharedSetup = {
+      v: 1,
+      d: this.draws.map((draw): SharedDraw => {
+        const kind = this.kindOf(draw);
+        const options = Math.max(1, Math.floor(Number(draw.options)) || 1);
+        if (kind === 'list') {
+          return { k: 'l', t: this.itemsFor(draw).join('\n') };
+        }
+        if (kind === 'time') {
+          return draw.timeMode === 'list'
+            ? { k: 't', m: 'l', tl: draw.timeList ?? '' }
+            : { k: 't', o: options };
+        }
+        return { k: 'n', o: options };
+      }),
+    };
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set(SHARE_PARAM, this.toBase64Url(JSON.stringify(payload)));
+    return url.toString();
+  }
+
+  async shareSetup(): Promise<void> {
+    this.errorMessage = '';
+    this.statusMessage = '';
+
+    const link = this.shareLink();
+    if (link.length > MAX_SHARE_LINK_LENGTH) {
+      this.shareUrl = '';
+      this.errorMessage = 'This setup is too large to share as a link. Shorten the lists and try again.';
+      return;
+    }
+
+    this.shareUrl = link;
+    try {
+      await navigator.clipboard.writeText(link);
+      this.statusMessage = 'Link copied. Send it to anyone to share this setup.';
+    } catch {
+      this.statusMessage = 'Copy the link below to share this setup.';
+    }
+  }
+
+  /** A shared link replaces the current setup; the previous one is kept as a named setup. */
+  private applySharedFromUrl(previous: DrawSlot[] | null): void {
+    const shared = this.readSharedFromUrl();
+    if (!shared) {
+      return;
+    }
+
+    this.clearShareParam();
+    const changed = !!previous && JSON.stringify(previous) !== JSON.stringify(shared);
+    if (changed) {
+      const backup: SavedSetup = { name: BACKUP_SETUP_NAME, draws: this.cloneDraws(previous) };
+      const existing = this.setups.findIndex((saved) => saved.name === BACKUP_SETUP_NAME);
+      if (existing >= 0) {
+        this.setups[existing] = backup;
+      } else {
+        this.setups.push(backup);
+      }
+      this.persistSetups();
+    }
+
+    this.draws = shared;
+    this.writeStorage(CURRENT_SETUP_KEY, JSON.stringify(shared));
+    this.setupOpen = true;
+    this.statusMessage = changed
+      ? `Loaded the shared setup. Your previous one is saved as "${BACKUP_SETUP_NAME}".`
+      : 'Loaded the shared setup. Save it with a name to keep it.';
+  }
+
+  private readSharedFromUrl(): DrawSlot[] | null {
+    try {
+      const code = new URLSearchParams(window.location.search).get(SHARE_PARAM);
+      if (!code) {
+        return null;
+      }
+      const payload = JSON.parse(this.fromBase64Url(code)) as Partial<SharedSetup>;
+      if (payload.v !== 1 || !Array.isArray(payload.d)) {
+        return null;
+      }
+      const draws = payload.d.slice(0, MAX_SHARED_DRAWS).map((entry) => {
+        if (entry?.k === 'l') {
+          return { kind: 'list', options: 10, listText: String(entry.t ?? ''), listName: '' };
+        }
+        if (entry?.k === 't') {
+          return {
+            kind: 'time',
+            options: Number(entry.o) || 1,
+            timeMode: entry.m === 'l' ? 'list' : 'range',
+            timeList: entry.m === 'l' ? String(entry.tl ?? '') : undefined,
+          };
+        }
+        return { kind: 'number', options: Number(entry?.o) || 10 };
+      });
+      return this.sanitizeDraws(draws);
+    } catch {
+      return null;
+    }
+  }
+
+  private clearShareParam(): void {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has(SHARE_PARAM)) {
+        url.searchParams.delete(SHARE_PARAM);
+        window.history.replaceState(window.history.state, '', url.toString());
+      }
+    } catch {
+      // Leaving the parameter in the address bar is harmless.
+    }
+  }
+
+  private toBase64Url(text: string): string {
+    const bytes = new TextEncoder().encode(text);
+    let binary = '';
+    for (const byte of bytes) {
+      binary += String.fromCharCode(byte);
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  private fromBase64Url(code: string): string {
+    const base64 = code.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
   }
 
   private readCurrentSetup(): DrawSlot[] | null {
