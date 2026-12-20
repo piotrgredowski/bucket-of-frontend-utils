@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
+import { PullRefreshService } from '../services/pull-refresh.service';
 import { DrawSoundService } from './draw-sound.service';
 
 type DrawKind = 'number' | 'list' | 'time';
@@ -55,6 +56,7 @@ const SHARE_PARAM = 'setup';
 const MAX_SHARE_LINK_LENGTH = 8000;
 const MAX_SHARED_DRAWS = 30;
 const BACKUP_SETUP_NAME = 'Before shared link';
+const PULL_REFRESH_KEY = 'random-draw-countdown';
 
 @Component({
   selector: 'app-random-draw',
@@ -347,6 +349,26 @@ const BACKUP_SETUP_NAME = 'Before shared link';
               <p class="hint" *ngIf="shareUrl">
                 Anyone with this link can load the setup. Items from saved lists are included in the link.
               </p>
+
+              <div class="save-row link-row">
+                <input
+                  class="name-input link-input"
+                  type="text"
+                  inputmode="url"
+                  autocomplete="off"
+                  aria-label="Shared setup link"
+                  placeholder="Paste a shared link to load it"
+                  [(ngModel)]="linkInput"
+                  (keydown.enter)="loadFromLink()"
+                />
+                <button mat-stroked-button type="button" class="paste-link-button" aria-label="Paste from clipboard" title="Paste from clipboard" (click)="pasteLink()">
+                  <mat-icon>content_paste</mat-icon>
+                </button>
+                <button mat-raised-button color="primary" type="button" class="load-link-button" (click)="loadFromLink()">
+                  <mat-icon>download</mat-icon>
+                  Load
+                </button>
+              </div>
             </section>
 
             <section class="section">
@@ -1689,6 +1711,25 @@ const BACKUP_SETUP_NAME = 'Before shared link';
         text-overflow: ellipsis;
       }
 
+      .link-row {
+        flex-wrap: nowrap;
+        margin-top: 12px;
+      }
+
+      .link-row .link-input {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+
+      .link-row button {
+        flex: none;
+      }
+
+      .paste-link-button {
+        min-width: 48px;
+        padding: 0;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .result-row {
           animation: none;
@@ -1804,12 +1845,17 @@ export class RandomDrawComponent implements OnDestroy, DoCheck {
   statusMessage = '';
 
   shareUrl = '';
+  linkInput = '';
   keepAwake = false;
   private wakeLock: WakeLockSentinel | null = null;
+  private readonly defaultDraws = JSON.stringify(this.draws);
   private lastPersistedDraws = '';
   private timerHandle?: ReturnType<typeof setInterval>;
 
-  constructor(private readonly drawSound: DrawSoundService) {
+  constructor(
+    private readonly drawSound: DrawSoundService,
+    private readonly pullRefresh: PullRefreshService
+  ) {
     this.collections = this.readCollections();
     this.soundEnabled = this.readSoundPreference();
     this.setups = this.readSetups();
@@ -2187,6 +2233,7 @@ export class RandomDrawComponent implements OnDestroy, DoCheck {
     this.countdownNote = note;
     this.countdownDrawNumber = drawNumber;
     this.countdownRunning = true;
+    this.pullRefresh.block(PULL_REFRESH_KEY);
     this.timerHandle = setInterval(() => this.tickCountdown(), 1000);
   }
 
@@ -2196,6 +2243,7 @@ export class RandomDrawComponent implements OnDestroy, DoCheck {
       this.timerHandle = undefined;
     }
     this.countdownRunning = false;
+    this.pullRefresh.unblock(PULL_REFRESH_KEY);
   }
 
   resetCountdown(): void {
@@ -2499,14 +2547,65 @@ export class RandomDrawComponent implements OnDestroy, DoCheck {
     }
   }
 
-  /** A shared link replaces the current setup; the previous one is kept as a named setup. */
+  /** Opening a shared link replaces the current setup; the previous one is kept as a named setup. */
   private applySharedFromUrl(previous: DrawSlot[] | null): void {
-    const shared = this.readSharedFromUrl();
+    const code = new URLSearchParams(window.location.search).get(SHARE_PARAM);
+    if (!code) {
+      return;
+    }
+    const shared = this.decodeShared(code);
     if (!shared) {
       return;
     }
-
     this.clearShareParam();
+    this.applySharedSetup(shared, previous);
+  }
+
+  /** Loads a setup from a pasted link (or just its code) without opening it. */
+  loadFromLink(): void {
+    this.errorMessage = '';
+    this.statusMessage = '';
+
+    const text = this.linkInput.trim();
+    if (!text) {
+      this.errorMessage = 'Paste a shared link first.';
+      return;
+    }
+
+    const shared = this.decodeShared(this.extractCode(text));
+    if (!shared) {
+      this.errorMessage = 'That does not look like a link to a shared setup.';
+      return;
+    }
+
+    this.linkInput = '';
+    this.shareUrl = '';
+    const untouched = JSON.stringify(this.draws) === this.defaultDraws;
+    this.applySharedSetup(shared, untouched ? null : this.cloneDraws(this.draws));
+  }
+
+  async pasteLink(): Promise<void> {
+    try {
+      this.linkInput = (await navigator.clipboard.readText()).trim();
+    } catch {
+      this.errorMessage = 'Could not read the clipboard. Paste the link into the field instead.';
+      return;
+    }
+    if (this.linkInput) {
+      this.loadFromLink();
+    }
+  }
+
+  private extractCode(text: string): string {
+    const match = /[?&#]setup=([A-Za-z0-9_-]+)/.exec(text);
+    if (match) {
+      return match[1];
+    }
+    // Also accept the bare code on its own.
+    return /^[A-Za-z0-9_-]+$/.test(text) ? text : '';
+  }
+
+  private applySharedSetup(shared: DrawSlot[], previous: DrawSlot[] | null): void {
     const changed = !!previous && JSON.stringify(previous) !== JSON.stringify(shared);
     if (changed) {
       const backup: SavedSetup = { name: BACKUP_SETUP_NAME, draws: this.cloneDraws(previous) };
@@ -2521,15 +2620,17 @@ export class RandomDrawComponent implements OnDestroy, DoCheck {
 
     this.draws = shared;
     this.writeStorage(CURRENT_SETUP_KEY, JSON.stringify(shared));
+    this.lastPersistedDraws = JSON.stringify(shared);
+    this.results = [];
+    this.resetCountdown();
     this.setupOpen = true;
     this.statusMessage = changed
       ? `Loaded the shared setup. Your previous one is saved as "${BACKUP_SETUP_NAME}".`
       : 'Loaded the shared setup. Save it with a name to keep it.';
   }
 
-  private readSharedFromUrl(): DrawSlot[] | null {
+  private decodeShared(code: string): DrawSlot[] | null {
     try {
-      const code = new URLSearchParams(window.location.search).get(SHARE_PARAM);
       if (!code) {
         return null;
       }

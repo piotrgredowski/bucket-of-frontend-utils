@@ -7,6 +7,8 @@ body {
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* The app draws its own pull-to-refresh indicator instead of the browser's. */
+  overscroll-behavior-y: contain;
 }
 
 /* Widths that carry padding must not add up to horizontal scroll on phones. */

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { PullRefreshService } from '../services/pull-refresh.service';
 import { DrawSoundService } from './draw-sound.service';
 import { RandomDrawComponent } from './random-draw.component';
 
@@ -559,6 +560,97 @@ describe('RandomDrawComponent', () => {
       expect(component.shareUrl).toBe('');
       expect(component.errorMessage).toContain('too large');
     });
+  });
+
+  describe('loading a setup from a pasted link', () => {
+    function linkFor(draws: { kind?: 'number' | 'list' | 'time'; options: number }[]): string {
+      component.draws = draws;
+      return component.shareLink();
+    }
+
+    it('given a pasted link when loading then applies the setup without opening it', () => {
+      const link = linkFor([{ kind: 'number', options: 5 }, { kind: 'number', options: 6 }, { kind: 'time', options: 2 }]);
+      const receiver = TestBed.createComponent(RandomDrawComponent).componentInstance;
+      receiver.draws = [{ kind: 'number', options: 77 }];
+
+      receiver.linkInput = `  ${link}  `;
+      receiver.loadFromLink();
+
+      expect(receiver.draws.map((draw) => draw.options)).toEqual([5, 6, 2]);
+      expect(receiver.linkInput).toBe('');
+      expect(receiver.setupOpen).toBeTrue();
+      expect(receiver.setups.map((saved) => saved.name)).toEqual(['Before shared link']);
+      expect(receiver.setups[0].draws[0].options).toBe(77);
+      expect(window.localStorage.getItem(CURRENT_KEY)).toContain('"options":6');
+    });
+
+    it('given only the code or a link with extra text when loading then still finds the setup', () => {
+      const link = linkFor([{ kind: 'number', options: 9 }]);
+      const code = new URL(link).searchParams.get('setup') as string;
+
+      for (const text of [code, `see ${link} thanks`, `${link}#top`]) {
+        const receiver = TestBed.createComponent(RandomDrawComponent).componentInstance;
+        receiver.linkInput = text;
+        receiver.loadFromLink();
+        expect(receiver.draws.length).withContext(text).toBe(1);
+        expect(receiver.draws[0].options).withContext(text).toBe(9);
+      }
+    });
+
+    it('given an untouched default setup when loading a link then makes no backup', () => {
+      const link = linkFor([{ kind: 'number', options: 4 }]);
+      const receiver = TestBed.createComponent(RandomDrawComponent).componentInstance;
+
+      receiver.linkInput = link;
+      receiver.loadFromLink();
+
+      expect(receiver.setups).toEqual([]);
+    });
+
+    it('given something that is not a shared link when loading then explains and keeps the setup', () => {
+      for (const text of ['', 'https://example.com/page', 'not a link at all', 'abc?setup=@@@']) {
+        const receiver = TestBed.createComponent(RandomDrawComponent).componentInstance;
+        const before = JSON.stringify(receiver.draws);
+        receiver.linkInput = text;
+        receiver.loadFromLink();
+        expect(receiver.errorMessage).withContext(text).not.toBe('');
+        expect(JSON.stringify(receiver.draws)).withContext(text).toBe(before);
+      }
+    });
+
+    it('given clipboard access when pasting then loads the link straight away', async () => {
+      const link = linkFor([{ kind: 'number', options: 3 }]);
+      spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({
+        readText: () => Promise.resolve(link),
+      } as unknown as Clipboard);
+      const receiver = TestBed.createComponent(RandomDrawComponent).componentInstance;
+
+      await receiver.pasteLink();
+
+      expect(receiver.draws[0].options).toBe(3);
+    });
+
+    it('given a refused clipboard when pasting then shows a hint', async () => {
+      spyOnProperty(navigator, 'clipboard', 'get').and.returnValue({
+        readText: () => Promise.reject(new Error('denied')),
+      } as unknown as Clipboard);
+
+      await component.pasteLink();
+
+      expect(component.errorMessage).toContain('Paste the link into the field');
+    });
+  });
+
+  it('given a running countdown when checking pull-to-refresh then reloads are blocked until it stops', () => {
+    const refresh = TestBed.inject(PullRefreshService);
+    component.draws = [{ kind: 'time', options: 1 }];
+    component.draw();
+
+    component.startCountdown(30, '', 1);
+    expect(refresh.blocked).toBeTrue();
+
+    component.stopCountdown();
+    expect(refresh.blocked).toBeFalse();
   });
 
   describe('keep screen on', () => {

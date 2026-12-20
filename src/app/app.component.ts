@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Title } from '@angular/platform-browser';
+import { PullToRefreshComponent } from './components/pull-to-refresh.component';
 import { ThemeService } from './services/theme.service';
 
 @Component({
@@ -19,6 +20,7 @@ import { ThemeService } from './services/theme.service';
     RouterLink,
     MatButtonModule,
     MatTooltipModule,
+    PullToRefreshComponent,
   ],
   standalone: true,
   template: `
@@ -69,6 +71,8 @@ import { ThemeService } from './services/theme.service';
         </div>
       </div>
     </header>
+
+    <app-pull-to-refresh></app-pull-to-refresh>
 
     <main class="content">
       <router-outlet></router-outlet>
