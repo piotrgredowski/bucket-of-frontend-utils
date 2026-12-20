@@ -1,0 +1,1 @@
+import{L as t}from"./chunk-GW4HUUIW.js";var r=class e{blockers=new Set;get blocked(){return this.blockers.size>0}block(o){this.blockers.add(o)}unblock(o){this.blockers.delete(o)}reload(){window.location.reload()}static \u0275fac=function(i){return new(i||e)};static \u0275prov=t({token:e,factory:e.\u0275fac,providedIn:"root"})};export{r as a};
