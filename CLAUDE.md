@@ -9,6 +9,7 @@ This is an Angular 19 web application called "Bucket of Frontend Utils" that pro
 - **PDF Tools**: PDF manipulation including splitting multipage PDFs
 - **QR Tools**: QR code generation including WiFi QR codes
 - **Overtime Tools**: Excel file generation for overtime calculation in Poland
+- **Random Draw**: random numbers per draw or items from a pasted list, with named collections kept in `localStorage`
 
 The application is deployed at: https://gredowski.com/bucket-of-frontend-utils
 
@@ -56,6 +57,7 @@ Key libraries:
 ├── pdf-tools/         # PDF manipulation features
 ├── qr-tools/          # QR code generation
 ├── overtime-tools/    # Excel overtime calculator
+├── random-draw/       # Random draws from numbers or a pasted list
 └── types/             # TypeScript definitions
 ```
 

@@ -88,7 +88,7 @@ export interface PagePreviewDialogData {
       min-height: 500px;
       max-height: 80vh;
       padding: 24px;
-      background: #fafafa;
+      background: var(--app-surface-alt);
       overflow: auto;
     }
     
@@ -101,7 +101,7 @@ export interface PagePreviewDialogData {
     
     .loading-container p {
       margin: 0;
-      color: #666;
+      color: var(--app-muted);
       font-size: 1rem;
     }
     
@@ -132,7 +132,7 @@ export interface PagePreviewDialogData {
       border-radius: 8px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
       background: white;
-      border: 1px solid #e0e0e0;
+      border: 1px solid var(--app-border);
       display: block;
     }
     
@@ -142,7 +142,7 @@ export interface PagePreviewDialogData {
     
     mat-dialog-actions {
       padding: 16px 24px;
-      background: #f8f9fa;
+      background: var(--app-surface-alt);
       border-top: 1px solid #e9ecef;
       justify-content: center;
     }
@@ -150,7 +150,7 @@ export interface PagePreviewDialogData {
     mat-dialog-title {
       padding: 16px 24px;
       margin-bottom: 0;
-      background: #f8f9fa;
+      background: var(--app-surface-alt);
       border-bottom: 1px solid #e9ecef;
     }
     
@@ -180,7 +180,7 @@ export interface PagePreviewDialogData {
     .title-text {
       font-size: 1.25rem;
       font-weight: 600;
-      color: #333;
+      color: var(--app-text);
       flex-shrink: 0;
     }
     
@@ -192,7 +192,7 @@ export interface PagePreviewDialogData {
     
     .document-info {
       font-size: 0.95rem;
-      color: #666;
+      color: var(--app-muted);
       font-weight: 500;
       white-space: nowrap;
       overflow: hidden;
@@ -210,7 +210,7 @@ export interface PagePreviewDialogData {
     
     .page-counter {
       font-size: 0.85rem;
-      color: #666;
+      color: var(--app-muted);
       min-width: 50px;
       text-align: center;
     }
@@ -219,7 +219,7 @@ export interface PagePreviewDialogData {
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      background: rgba(0, 0, 0, 0.04);
+      background: var(--app-surface-alt);
       transition: all 0.2s ease;
       display: flex;
       align-items: center;
@@ -239,7 +239,7 @@ export interface PagePreviewDialogData {
       font-size: 18px;
       width: 18px;
       height: 18px;
-      color: #666;
+      color: var(--app-muted);
       display: flex;
       align-items: center;
       justify-content: center;

@@ -151,13 +151,13 @@ import { filter, Subject, takeUntil } from 'rxjs';
       .header h1 {
         font-size: 2.5rem;
         margin: 0 0 16px 0;
-        color: #333;
+        color: var(--app-text);
         font-weight: 300;
       }
 
       .header p {
         font-size: 1.2rem;
-        color: #666;
+        color: var(--app-muted);
         margin: 0;
       }
 
@@ -214,7 +214,7 @@ import { filter, Subject, takeUntil } from 'rxjs';
       .tool-card p {
         margin-bottom: 16px;
         line-height: 1.6;
-        color: #666;
+        color: var(--app-muted);
       }
 
       .features-list {
@@ -227,7 +227,7 @@ import { filter, Subject, takeUntil } from 'rxjs';
         padding: 4px 0;
         position: relative;
         padding-left: 20px;
-        color: #555;
+        color: var(--app-muted);
       }
 
       .features-list li:before {

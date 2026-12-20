@@ -11,6 +11,23 @@
 
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+  <!-- Applies the saved theme before Angular starts, so a reload never flashes light. -->
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem('bucket-of-frontend-utils.theme');
+        var dark = stored
+          ? stored === 'dark'
+          : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) {
+          document.documentElement.classList.add('dark-mode');
+        }
+      } catch (error) {
+        /* A blocked storage must not stop the app from booting. */
+      }
+    })();
+  </script>
 </head>
 
 <body class="mat-typography">

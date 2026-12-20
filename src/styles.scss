@@ -1,4 +1,90 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global styles, theme tokens and light/dark surfaces for the whole app. */
 
-html, body { height: 100%; }
-body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+html,
+body {
+  height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Widths that carry padding must not add up to horizontal scroll on phones. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --app-bg: #f5f6f8;
+  --app-text: #23232a;
+  --app-muted: #5f6070;
+  --app-surface: #ffffff;
+  --app-surface-alt: #f6f7f9;
+  --app-border: rgba(0, 0, 0, 0.14);
+  --app-input-bg: #ffffff;
+  --app-input-border: rgba(0, 0, 0, 0.24);
+  --app-accent: #6a1b9a;
+  --app-accent-soft: rgba(106, 27, 154, 0.1);
+  --app-accent-border: rgba(106, 27, 154, 0.3);
+  --app-accent-contrast: #ffffff;
+  --app-focus-ring: rgba(106, 27, 154, 0.22);
+  --app-hover-surface: rgba(35, 35, 42, 0.05);
+  --app-shadow-sm: 0 1px 3px rgba(15, 16, 19, 0.07);
+  --app-shadow-md: 0 8px 24px rgba(15, 16, 19, 0.12);
+  --app-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%235f6070' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  --app-result-bg: #f3e9f7;
+  --app-danger: #c62828;
+  --app-danger-surface: #fdecea;
+  --app-success: #2e7d32;
+  --app-success-surface: #eef8f0;
+}
+
+body {
+  margin: 0;
+  font-family: Roboto, 'Helvetica Neue', sans-serif;
+  background: var(--app-bg);
+  color: var(--app-text);
+  overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+html.dark-mode {
+  color-scheme: dark;
+
+  --app-bg: #0f1013;
+  --app-text: #e7e7ec;
+  --app-muted: #a3a3af;
+  --app-surface: #1a1b20;
+  --app-surface-alt: #22232a;
+  --app-border: rgba(255, 255, 255, 0.14);
+  --app-input-bg: #121317;
+  --app-input-border: rgba(255, 255, 255, 0.22);
+  --app-accent: #b388ff;
+  --app-accent-soft: rgba(179, 136, 255, 0.15);
+  --app-accent-border: rgba(179, 136, 255, 0.38);
+  --app-accent-contrast: #160e24;
+  --app-focus-ring: rgba(179, 136, 255, 0.3);
+  --app-hover-surface: rgba(255, 255, 255, 0.07);
+  --app-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --app-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --app-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23a3a3af' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  --app-result-bg: #2a2136;
+  --app-danger: #ff8a80;
+  --app-danger-surface: #3a2124;
+  --app-success: #a5d6a7;
+  --app-success-surface: #1d2f24;
+
+  /* Material surfaces follow the theme through its own tokens. */
+  --mdc-elevated-card-container-color: var(--app-surface);
+  --mdc-outlined-card-container-color: var(--app-surface);
+  --mdc-outlined-card-outline-color: var(--app-border);
+  --mat-card-subtitle-text-color: var(--app-muted);
+  --mdc-text-button-label-text-color: var(--app-text);
+  --mdc-outlined-button-label-text-color: var(--app-text);
+  --mdc-outlined-button-outline-color: var(--app-border);
+  --mdc-protected-button-label-text-color: var(--app-text);
+  --mat-toolbar-container-background-color: var(--app-surface);
+  --mat-toolbar-container-text-color: var(--app-text);
+}

@@ -35,4 +35,12 @@ export const routes: Routes = [
       ),
     title: 'Customer Excel Splitter',
   },
+  {
+    path: 'random-draw',
+    loadChildren: () =>
+      import('./random-draw/random-draw.module').then(
+        (m) => m.RandomDrawModule
+      ),
+    title: 'Random Draw',
+  },
 ];

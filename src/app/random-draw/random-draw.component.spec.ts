@@ -1,0 +1,571 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { DrawSoundService } from './draw-sound.service';
+import { RandomDrawComponent } from './random-draw.component';
+
+const STORAGE_KEY = 'bucket-of-frontend-utils.random-draw.collections';
+const SOUND_KEY = 'bucket-of-frontend-utils.random-draw.sound';
+const CURRENT_KEY = 'bucket-of-frontend-utils.random-draw.current-setup';
+const SETUPS_KEY = 'bucket-of-frontend-utils.random-draw.setups';
+
+describe('RandomDrawComponent', () => {
+  let fixture: ComponentFixture<RandomDrawComponent>;
+  let component: RandomDrawComponent;
+  let playSpy: jasmine.Spy;
+  let alarmSpy: jasmine.Spy;
+
+  beforeEach(async () => {
+    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(SOUND_KEY);
+    window.localStorage.removeItem(CURRENT_KEY);
+    window.localStorage.removeItem(SETUPS_KEY);
+
+    await TestBed.configureTestingModule({
+      imports: [RandomDrawComponent, NoopAnimationsModule],
+    }).compileComponents();
+
+    const sound = TestBed.inject(DrawSoundService);
+    playSpy = spyOn(sound, 'play').and.stub();
+    alarmSpy = spyOn(sound, 'playAlarm').and.stub();
+
+    fixture = TestBed.createComponent(RandomDrawComponent);
+    component = fixture.componentInstance;
+  });
+
+  afterEach(() => {
+    component.resetCountdown();
+    window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(SOUND_KEY);
+    window.localStorage.removeItem(CURRENT_KEY);
+    window.localStorage.removeItem(SETUPS_KEY);
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  it('given number draws when drawing then each result stays inside its option range', () => {
+    component.draws = [
+      { kind: 'number', options: 3 },
+      { kind: 'number', options: 5 },
+      { kind: 'number', options: 1 },
+    ];
+
+    for (let run = 0; run < 50; run++) {
+      component.draw();
+
+      const values = component.results.map((result) => Number(result.value));
+      expect(values.length).toBe(3);
+      expect(values[0]).toBeGreaterThanOrEqual(1);
+      expect(values[0]).toBeLessThanOrEqual(3);
+      expect(values[1]).toBeGreaterThanOrEqual(1);
+      expect(values[1]).toBeLessThanOrEqual(5);
+      expect(values[2]).toBe(1);
+    }
+  });
+
+  it('given a draw without options when drawing then reports an error and returns no results', () => {
+    component.draws = [
+      { kind: 'number', options: 10 },
+      { kind: 'number', options: 0 },
+    ];
+
+    component.draw();
+
+    expect(component.results).toEqual([]);
+    expect(component.errorMessage).toBe('Draw #2 needs at least 1 option.');
+  });
+
+  it('given a list draw when drawing then picks one of that draw items only', () => {
+    component.draws = [
+      { kind: 'list', options: 0, listText: 'Anna\nBerta' },
+      { kind: 'list', options: 0, listText: 'Czesiek' },
+    ];
+
+    component.draw();
+
+    expect(['Anna', 'Berta']).toContain(component.results[0].value);
+    expect(component.results[1].value).toBe('Czesiek');
+  });
+
+  it('given a saved list chosen for a draw when drawing then uses it without showing its items', () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([{ name: 'Team', items: ['Anna', 'Berta'] }])
+    );
+    const fresh = TestBed.createComponent(RandomDrawComponent).componentInstance;
+    fresh.draws = [{ kind: 'list', options: 0, listText: '', listName: 'Team' }];
+
+    fresh.draw();
+
+    expect(fresh.collectionNames).toEqual(['Team']);
+    expect(fresh.draws[0].listText).toBe('');
+    expect(['Anna', 'Berta']).toContain(fresh.results[0].value);
+  });
+
+  it('given a list draw without items when drawing then reports an error', () => {
+    component.draws = [{ kind: 'list', options: 0, listText: '   ' }];
+
+    component.draw();
+
+    expect(component.results).toEqual([]);
+    expect(component.errorMessage).toBe('Draw #1 has no options to draw from.');
+  });
+
+  it('given a time draw when drawing then returns a countdown between 5 seconds and the max minutes', () => {
+    component.draws = [{ kind: 'time', options: 2 }];
+    const randomSpy = spyOn<any>(component, 'randomIndex');
+
+    randomSpy.and.returnValue(0);
+    component.draw();
+    expect(component.results[0].seconds).toBe(5);
+    expect(component.results[0].value).toBe('00:05');
+
+    randomSpy.and.returnValue(115);
+    component.draw();
+    expect(component.results[0].seconds).toBe(120);
+    expect(component.results[0].value).toBe('02:00');
+  });
+
+  it('given number results when redrawing one draw then only that value changes', () => {
+    component.draws = [
+      { kind: 'number', options: 3 },
+      { kind: 'number', options: 5 },
+    ];
+    const randomSpy = spyOn<any>(component, 'randomIndex').and.returnValue(0);
+
+    component.draw();
+    expect(component.results.map((result) => result.value)).toEqual(['1', '1']);
+
+    randomSpy.and.returnValue(2);
+    component.redraw(1);
+
+    expect(component.results.map((result) => result.value)).toEqual(['3', '1']);
+    expect(playSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('given a list of times when drawing then picks one of them', () => {
+    component.draws = [{ kind: 'time', options: 1, timeMode: 'list', timeList: '5s, 10 sec\n30s; 1m, 1:30' }];
+
+    for (let i = 0; i < 30; i++) {
+      component.draw();
+      expect([5, 10, 30, 60, 90]).toContain(component.results[0].seconds as number);
+    }
+  });
+
+  it('given times with notes when drawing then returns the note with the time', () => {
+    component.draws = [{ kind: 'time', options: 1, timeMode: 'list', timeList: '60s "Aż powiem stop, ok"' }];
+
+    component.draw();
+
+    expect(component.results[0].seconds).toBe(60);
+    expect(component.results[0].note).toBe('Aż powiem stop, ok');
+
+    component.startCountdown(60, component.results[0].note);
+    expect(component.countdownNote).toBe('Aż powiem stop, ok');
+    component.resetCountdown();
+    expect(component.countdownNote).toBe('');
+  });
+
+  it('given a note with inner quotes when drawing then keeps them intact', () => {
+    const cases: [string, string][] = [
+      ['60s "Lub aż do \'stop\'"', "Lub aż do 'stop'"],
+      ['60s "powiedz \"stop\", ok"', 'powiedz "stop", ok'],
+      ["60s 'to jest \"test\"'", 'to jest "test"'],
+      ['60s „Aż powiem stop”', 'Aż powiem stop'],
+      ["60s don't stop", "don't stop"],
+    ];
+    for (const [input, expected] of cases) {
+      component.draws = [{ kind: 'time', options: 1, timeMode: 'list', timeList: input }];
+      component.draw();
+      expect(component.results[0].note).withContext(input).toBe(expected);
+    }
+  });
+
+  it('given a mix of plain and noted times when drawing then parses each entry', () => {
+    component.draws = [{ kind: 'time', options: 1, timeMode: 'list', timeList: '5s, 2 min rest\n1:30 "go"' }];
+    const seen = new Map<number, string | undefined>();
+    for (let i = 0; i < 60; i++) {
+      component.draw();
+      seen.set(component.results[0].seconds as number, component.results[0].note);
+    }
+    expect(seen.get(5)).toBeUndefined();
+    expect(seen.get(120)).toBe('rest');
+    expect(seen.get(90)).toBe('go');
+  });
+
+  it('given an unreadable or empty time list when drawing then reports an error', () => {
+    component.draws = [{ kind: 'time', options: 1, timeMode: 'list', timeList: '5s, soon' }];
+    component.draw();
+    expect(component.errorMessage).toContain('"soon"');
+    expect(component.results.length).toBe(0);
+
+    component.draws = [{ kind: 'time', options: 1, timeMode: 'list', timeList: ' ' }];
+    component.draw();
+    expect(component.errorMessage).toContain('at least one time');
+  });
+
+  it('given switching to a time list then seeds example times', () => {
+    component.draws = [{ kind: 'time', options: 1 }];
+    component.setTimeMode(0, 'list');
+    expect(component.draws[0].timeList).toBe('5s, 10s, 30s');
+  });
+
+  it('given a time result when redrawing it then keeps the draw inside its own range', () => {
+    component.draws = [{ kind: 'time', options: 1 }];
+    spyOn<any>(component, 'randomIndex').and.returnValue(50);
+
+    component.draw();
+    expect(component.results[0].seconds).toBe(55);
+
+    component.redraw(1);
+
+    expect(component.results[0].seconds).toBe(55);
+    expect(component.results[0].value).toBe('00:55');
+  });
+
+  it('given a pasted list when saving then stores it locally and clears the editor', () => {
+    component.listText = ' Anna \n\n Berta\nCzesiek ';
+    component.collectionName = ' Team ';
+
+    component.saveCollection();
+
+    expect(component.collectionNames).toEqual(['Team']);
+    expect(component.listText).toBe('');
+    expect(component.statusMessage).toBe('Saved list "Team".');
+    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) as string)).toEqual([
+      { name: 'Team', items: ['Anna', 'Berta', 'Czesiek'] },
+    ]);
+  });
+
+  it('given no name or no items when saving then refuses to save', () => {
+    component.listText = 'Anna';
+    component.collectionName = '  ';
+    component.saveCollection();
+    expect(component.collectionNames).toEqual([]);
+    expect(component.errorMessage).toBe('Give the list a name before saving it.');
+
+    component.collectionName = 'Team';
+    component.listText = ' \n ';
+    component.saveCollection();
+    expect(component.collectionNames).toEqual([]);
+    expect(component.errorMessage).toBe('Paste at least one item to save a list.');
+  });
+
+  it('given a saved list when editing then loads its items and saving updates it in place', () => {
+    component.listText = 'Anna\nBerta';
+    component.collectionName = 'Team';
+    component.saveCollection();
+
+    component.listToDelete = 'Team';
+    component.editCollection();
+    expect(component.collectionName).toBe('Team');
+    expect(component.listText).toBe('Anna\nBerta');
+
+    component.listText = 'Anna\nBerta\nCzesiek';
+    component.saveCollection();
+
+    expect(component.collectionNames).toEqual(['Team']);
+    expect(component.editingName).toBe('');
+    expect(component.statusMessage).toBe('Updated list "Team".');
+    expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) as string)).toEqual([
+      { name: 'Team', items: ['Anna', 'Berta', 'Czesiek'] },
+    ]);
+  });
+
+  it('given an edited list when renaming then keeps one list and updates draws using it', () => {
+    component.listText = 'Anna';
+    component.collectionName = 'Team';
+    component.saveCollection();
+    component.draws = [{ kind: 'list', options: 0, listName: 'Team' }];
+
+    component.listToDelete = 'Team';
+    component.editCollection();
+    component.collectionName = 'Crew';
+    component.saveCollection();
+
+    expect(component.collectionNames).toEqual(['Crew']);
+    expect(component.draws[0].listName).toBe('Crew');
+  });
+
+  it('given an edit in progress when cancelling then clears the editor', () => {
+    component.listText = 'Anna';
+    component.collectionName = 'Team';
+    component.saveCollection();
+    component.listToDelete = 'Team';
+    component.editCollection();
+
+    component.cancelEdit();
+
+    expect(component.editingName).toBe('');
+    expect(component.listText).toBe('');
+    expect(component.collectionNames).toEqual(['Team']);
+  });
+
+  it('given a changed setup when the view is checked then remembers it for the next visit', () => {
+    fixture.detectChanges();
+    component.draws = [
+      { kind: 'time', options: 1, timeMode: 'list', timeList: '60s "Stop"' },
+      { kind: 'number', options: 7 },
+    ];
+    fixture.detectChanges();
+
+    const reopened = TestBed.createComponent(RandomDrawComponent).componentInstance;
+
+    expect(reopened.draws.length).toBe(2);
+    expect(reopened.draws[0].kind).toBe('time');
+    expect(reopened.draws[0].timeList).toBe('60s "Stop"');
+    expect(reopened.draws[1].options).toBe(7);
+  });
+
+  it('given corrupted stored setup when created then falls back to the defaults', () => {
+    window.localStorage.setItem(CURRENT_KEY, '{nope');
+    const fresh = TestBed.createComponent(RandomDrawComponent).componentInstance;
+    expect(fresh.draws.length).toBe(2);
+  });
+
+  it('given a named setup when saving and loading then restores the whole set of draws', () => {
+    component.draws = [{ kind: 'number', options: 5 }, { kind: 'number', options: 9 }, { kind: 'time', options: 2 }];
+    component.setupName = ' Party ';
+    component.saveSetup();
+    expect(component.statusMessage).toBe('Saved setup "Party".');
+
+    component.draws = [{ kind: 'number', options: 1 }];
+    component.selectSetup('Party');
+
+    expect(component.draws.length).toBe(3);
+    expect(component.draws[2].kind).toBe('time');
+    expect(JSON.parse(window.localStorage.getItem(SETUPS_KEY) as string)[0].name).toBe('Party');
+  });
+
+  it('given a loaded setup when editing the draws then the saved copy stays untouched', () => {
+    component.draws = [{ kind: 'number', options: 5 }];
+    component.setupName = 'A';
+    component.saveSetup();
+    component.selectSetup('A');
+
+    component.draws[0].options = 99;
+
+    expect(component.setups[0].draws[0].options).toBe(5);
+  });
+
+  it('given no name when saving a setup then refuses and given a saved one then deletes it', () => {
+    component.setupName = ' ';
+    component.saveSetup();
+    expect(component.errorMessage).toBe('Give the setup a name before saving it.');
+
+    component.setupName = 'A';
+    component.saveSetup();
+    spyOn(window, 'confirm').and.returnValue(true);
+    component.deleteSetup();
+    expect(component.setups).toEqual([]);
+    expect(window.localStorage.getItem(SETUPS_KEY)).toBe('[]');
+  });
+
+  it('given a saved list in use when deleting it then detaches it from the draws', () => {
+    component.listText = 'Anna\nBerta';
+    component.collectionName = 'Team';
+    component.saveCollection();
+    component.draws = [{ kind: 'list', options: 0, listName: 'Team' }];
+    component.listToDelete = 'Team';
+    spyOn(window, 'confirm').and.returnValue(true);
+
+    component.deleteCollection();
+
+    expect(component.collectionNames).toEqual([]);
+    expect(component.draws[0].listName).toBe('');
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe('[]');
+  });
+
+  it('given a countdown when it elapses then signals the end quietly', () => {
+    jasmine.clock().install();
+    try {
+      component.startCountdown(3);
+      expect(component.countdownRunning).toBeTrue();
+      expect(component.countdownRemaining).toBe(3);
+
+      jasmine.clock().tick(3000);
+
+      expect(component.countdownRemaining).toBe(0);
+      expect(component.countdownRunning).toBeFalse();
+      expect(component.statusMessage).toBe('Time is up.');
+      expect(alarmSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
+
+  it('given sound disabled when the countdown elapses then stays silent', () => {
+    jasmine.clock().install();
+    try {
+      component.onSoundChange(false);
+      component.startCountdown(1);
+      jasmine.clock().tick(1000);
+    } finally {
+      jasmine.clock().uninstall();
+    }
+
+    expect(alarmSpy).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(SOUND_KEY)).toBe('off');
+  });
+
+  it('given a countdown started from a result when checking it then only that card is counting', () => {
+    component.draws = [{ kind: 'time', options: 1 }, { kind: 'time', options: 1 }];
+    component.draw();
+
+    component.startCountdown(30, '', 2);
+
+    expect(component.isCounting(component.results[0])).toBeFalse();
+    expect(component.isCounting(component.results[1])).toBeTrue();
+    component.resetCountdown();
+    expect(component.isCounting(component.results[1])).toBeFalse();
+  });
+
+  it('given a running countdown when redrawing that draw then stops the countdown', () => {
+    component.draws = [{ kind: 'time', options: 1 }];
+    component.draw();
+    component.startCountdown(30, '', 1);
+
+    component.redraw(1);
+
+    expect(component.countdownRunning).toBeFalse();
+    expect(component.countdownRemaining).toBe(0);
+  });
+
+  describe('keep screen on', () => {
+    let release: jasmine.Spy;
+    let request: jasmine.Spy;
+    let original: PropertyDescriptor | undefined;
+
+    beforeEach(() => {
+      original = Object.getOwnPropertyDescriptor(navigator, 'wakeLock');
+      release = jasmine.createSpy('release').and.resolveTo();
+      request = jasmine.createSpy('request').and.callFake(() =>
+        Promise.resolve({ release, addEventListener: () => undefined })
+      );
+      Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
+    });
+
+    afterEach(() => {
+      if (original) {
+        Object.defineProperty(navigator, 'wakeLock', original);
+      } else {
+        delete (navigator as unknown as Record<string, unknown>)['wakeLock'];
+      }
+    });
+
+    it('given a fresh visit then the screen lock is off by default', () => {
+      expect(component.keepAwake).toBeFalse();
+      expect(request).not.toHaveBeenCalled();
+    });
+
+    it('given the toggle when switched on then requests the lock and when off releases it', async () => {
+      await component.toggleKeepAwake();
+      expect(component.keepAwake).toBeTrue();
+      expect(request).toHaveBeenCalledOnceWith('screen');
+
+      await component.toggleKeepAwake();
+      expect(component.keepAwake).toBeFalse();
+      expect(release).toHaveBeenCalled();
+    });
+
+    it('given a refused lock when switching on then turns itself off with a message', async () => {
+      request.and.rejectWith(new Error('denied'));
+
+      await component.toggleKeepAwake();
+
+      expect(component.keepAwake).toBeFalse();
+      expect(component.errorMessage).toContain('keep the screen on');
+    });
+
+    it('given the lock when the component is destroyed then releases it', async () => {
+      await component.toggleKeepAwake();
+
+      component.ngOnDestroy();
+
+      expect(release).toHaveBeenCalled();
+    });
+  });
+
+  it('given a running countdown when stopping it then keeps the remaining time', () => {
+    component.startCountdown(90);
+
+    component.stopCountdown();
+
+    expect(component.countdownRunning).toBeFalse();
+    expect(component.countdownRemaining).toBe(90);
+    component.resetCountdown();
+  });
+
+  it('given sound enabled when drawing then plays the draw sound once', () => {
+    component.draws = [{ kind: 'number', options: 10 }];
+
+    component.draw();
+
+    expect(playSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('given an error when drawing then no sound is played', () => {
+    component.draws = [{ kind: 'number', options: 0 }];
+
+    component.draw();
+
+    expect(playSpy).not.toHaveBeenCalled();
+  });
+
+  it('given results and a countdown when clearing then resets both', () => {
+    component.draws = [{ kind: 'number', options: 10 }];
+    component.draw();
+    component.startCountdown(30);
+
+    component.reset();
+
+    expect(component.results).toEqual([]);
+    expect(component.countdownRemaining).toBe(0);
+    expect(component.countdownRunning).toBeFalse();
+  });
+
+  it('given seconds when formatting then uses minutes and seconds', () => {
+    expect(component.formatTime(0)).toBe('00:00');
+    expect(component.formatTime(65)).toBe('01:05');
+    expect(component.formatTime(3600)).toBe('60:00');
+  });
+
+  it('given the setup panel when toggling then it opens and closes', () => {
+    expect(component.setupOpen).toBeTrue();
+
+    component.toggleSetup();
+    expect(component.setupOpen).toBeFalse();
+
+    component.toggleSetup();
+    expect(component.setupOpen).toBeTrue();
+  });
+
+  it('given a successful draw then the setup collapses so results stay in view', () => {
+    component.draws = [{ kind: 'number', options: 10 }];
+
+    component.draw();
+
+    expect(component.setupOpen).toBeFalse();
+    expect(component.results.length).toBe(1);
+  });
+
+  it('given an invalid draw then the setup stays open for fixing', () => {
+    component.draws = [{ kind: 'number', options: 0 }];
+
+    component.draw();
+
+    expect(component.setupOpen).toBeTrue();
+    expect(component.errorMessage).toBe('Draw #1 needs at least 1 option.');
+  });
+
+  it('given the current setup when summarising then counts the draws and their kinds', () => {
+    component.draws = [
+      { kind: 'number', options: 5 },
+      { kind: 'list', options: 0 },
+      { kind: 'list', options: 0 },
+    ];
+
+    expect(component.setupSummary).toBe('3 draws · number, list');
+  });
+});

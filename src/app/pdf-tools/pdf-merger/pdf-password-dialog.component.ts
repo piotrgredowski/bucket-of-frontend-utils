@@ -84,12 +84,12 @@ export interface PdfPasswordDialogResult {
     
     .password-info p {
       margin: 0 0 16px 0;
-      color: #666;
+      color: var(--app-muted);
     }
     
     .password-info h3 {
       margin: 0;
-      color: #333;
+      color: var(--app-text);
       font-weight: 500;
       word-break: break-all;
     }

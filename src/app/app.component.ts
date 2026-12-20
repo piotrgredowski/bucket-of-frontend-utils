@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Title } from '@angular/platform-browser';
+import { ThemeService } from './services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -43,6 +44,16 @@ import { Title } from '@angular/platform-browser';
           </div>
         </div>
         <div class="header-actions">
+          <button
+            type="button"
+            class="action-btn"
+            (click)="theme.toggle()"
+            [matTooltip]="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+            [attr.aria-label]="theme.isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+            [attr.aria-pressed]="theme.isDark"
+          >
+            <mat-icon>{{ theme.isDark ? 'light_mode' : 'dark_mode' }}</mat-icon>
+          </button>
           <a
             href="https://github.com/piotrgredowski/bucket-of-frontend-utils"
             target="_blank"
@@ -191,6 +202,9 @@ import { Title } from '@angular/platform-browser';
       .action-btn {
         color: rgba(255, 255, 255, 0.9);
         background: rgba(255, 255, 255, 0.1);
+        border: 0;
+        padding: 0;
+        cursor: pointer;
         border-radius: 50%;
         width: 40px;
         height: 40px;
@@ -228,7 +242,9 @@ import { Title } from '@angular/platform-browser';
         width: 100%;
         justify-content: center;
         text-align: left;
-        background-color: #f1f1f1;
+        background-color: var(--app-surface-alt);
+        color: var(--app-text);
+        border-top: 1px solid var(--app-border);
         z-index: 1000;
         min-height: $footer-height;
         gap: 16px;
@@ -331,7 +347,17 @@ import { Title } from '@angular/platform-browser';
         }
 
         .header-actions {
+          gap: 6px;
+        }
+
+        /* Keep the theme switch reachable on phones, drop the GitHub link. */
+        .header-actions a.action-btn {
           display: none;
+        }
+
+        .action-btn {
+          width: 44px;
+          height: 44px;
         }
 
         .app-title {
@@ -357,6 +383,7 @@ import { Title } from '@angular/platform-browser';
         .report-btn,
         .feature-btn {
           min-width: auto;
+          min-height: 44px;
           padding: 8px;
           border-radius: 50%;
         }
@@ -385,9 +412,15 @@ export class AppComponent {
       'Generate QR codes for WiFi connections, URLs, and text content',
     'Overtime Tools':
       'Create Excel files for overtime calculation in Poland with holidays integration',
+    'Random Draw':
+      'Draw a number, an item from your own list, or a random time you can count down. Each draw keeps its own options, saved lists stay in your browser, and dark mode is one tap away.',
   };
 
-  constructor(public title: Title, private router: Router) {}
+  constructor(
+    public title: Title,
+    private router: Router,
+    public theme: ThemeService
+  ) {}
 
   getPageDescription(): string {
     const currentTitle = this.title.getTitle();

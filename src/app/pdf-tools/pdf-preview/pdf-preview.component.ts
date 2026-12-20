@@ -71,7 +71,7 @@ import { PagePreviewDialogComponent } from './page-preview-dialog.component';
       }
 
       .page-item {
-        border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+        border-bottom: 1px solid var(--app-border);
       }
 
       .page-thumbnail {

@@ -114,7 +114,7 @@ import { WifiQrCodeService } from './wifi-qr-code.service';
       h1 {
         text-align: center;
         margin-bottom: 2rem;
-        color: #333;
+        color: var(--app-text);
       }
 
       .wifi-form {

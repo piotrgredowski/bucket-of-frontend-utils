@@ -111,7 +111,7 @@ export interface PdfPreviewDialogData {
       max-width: 100%;
       max-height: 100%;
       height: auto;
-      border: 1px solid #ddd;
+      border: 1px solid var(--app-border);
       box-shadow: 0 2px 8px rgba(0,0,0,0.15);
       background: white;
       border-radius: 4px;

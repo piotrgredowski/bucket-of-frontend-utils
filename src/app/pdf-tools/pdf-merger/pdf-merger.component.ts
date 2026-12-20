@@ -385,18 +385,18 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
       .empty-state h2 {
         font-size: 1.5rem;
         margin: 0;
-        color: #333;
+        color: var(--app-text);
         font-weight: 400;
       }
 
       .upload-area {
-        border: 2px dashed #ddd;
+        border: 2px dashed var(--app-border);
         border-radius: 12px;
         padding: 20px 20px;
         margin: 0 auto 20px;
         cursor: pointer;
         transition: all 0.3s ease;
-        background: #fafafa;
+        background: var(--app-surface-alt);
         width: auto;
         max-width: 600px;
       }
@@ -429,13 +429,13 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
       .upload-content h3 {
         margin: 0;
         font-size: 1.4rem;
-        color: #333;
+        color: var(--app-text);
         font-weight: 500;
       }
 
       .upload-content p {
         margin: 0;
-        color: #666;
+        color: var(--app-muted);
         font-size: 1rem;
       }
 
@@ -545,7 +545,7 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
 
       .documents-section h3 {
         margin-bottom: 20px;
-        color: #333;
+        color: var(--app-text);
         font-weight: 600;
         font-size: 1.25rem;
       }
@@ -561,7 +561,7 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
         align-items: center;
         padding: 16px 20px;
         background: white;
-        border: 1px solid #e0e0e0;
+        border: 1px solid var(--app-border);
         border-radius: 12px;
         transition: all 0.2s ease;
         gap: 16px;
@@ -570,7 +570,7 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
 
       .document-item:hover {
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-        border-color: #ccc;
+        border-color: var(--app-border);
       }
 
       .document-icon {
@@ -598,7 +598,7 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
 
       .document-name {
         font-weight: 500;
-        color: #333;
+        color: var(--app-text);
         font-size: 1rem;
         margin-bottom: 2px;
         white-space: nowrap;
@@ -610,7 +610,7 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
 
       .document-pages {
         font-size: 13px;
-        color: #666;
+        color: var(--app-muted);
         white-space: nowrap;
       }
 
@@ -650,7 +650,7 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
       }
 
       .settings-btn:hover {
-        background-color: rgba(0, 0, 0, 0.04);
+        background-color: var(--app-surface-alt);
       }
 
       .remove-btn:hover {
@@ -664,25 +664,25 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
 
       .selected-pages-section h3 {
         margin-bottom: 16px;
-        color: #333;
+        color: var(--app-text);
         font-weight: 600;
         font-size: 1.25rem;
       }
 
       .hint {
-        color: #666;
+        color: var(--app-muted);
         font-size: 14px;
         margin-bottom: 16px;
       }
 
       .pages-list {
-        border: 1px solid #e0e0e0;
+        border: 1px solid var(--app-border);
         border-radius: 8px;
         padding: 16px;
         min-height: 400px;
         max-height: 600px;
         overflow-y: auto;
-        background: #fafafa;
+        background: var(--app-surface-alt);
       }
 
       .page-item {
@@ -693,7 +693,7 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
         background: white;
         border-radius: 6px;
         cursor: move;
-        border: 1px solid #e8e8e8;
+        border: 1px solid var(--app-border);
         transition: all 0.2s ease;
       }
 
@@ -712,7 +712,7 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
         flex: 1;
         margin-right: 12px;
         font-weight: 500;
-        color: #333;
+        color: var(--app-text);
         min-width: 0;
         white-space: nowrap;
         overflow: hidden;
@@ -746,7 +746,7 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
       .progress-section {
         margin: 16px 0;
         padding: 16px;
-        background: #f8f9fa;
+        background: var(--app-surface-alt);
         border-radius: 8px;
         border-left: 4px solid #2196f3;
       }
@@ -761,13 +761,13 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
 
       .progress-message {
         font-weight: 500;
-        color: #333;
+        color: var(--app-text);
         flex: 1;
       }
 
       .progress-stats {
         font-size: 0.9rem;
-        color: #666;
+        color: var(--app-muted);
         font-weight: 400;
         flex-shrink: 0;
       }
@@ -790,7 +790,7 @@ import { PageSelection, PdfMergerService } from './pdf-merger.service';
         gap: 16px;
         margin-top: 32px;
         padding: 24px;
-        background: #f8f9fa;
+        background: var(--app-surface-alt);
         border-radius: 8px;
       }
 

@@ -113,6 +113,31 @@ import { RouterLink } from '@angular/router';
             </button>
           </mat-card-actions>
         </mat-card>
+
+        <mat-card class="tool-card" [routerLink]="'/random-draw'">
+          <mat-card-header>
+            <div mat-card-avatar class="tool-avatar draw-avatar">
+              <mat-icon>casino</mat-icon>
+            </div>
+            <mat-card-title>Random Draw</mat-card-title>
+            <mat-card-subtitle>Draw numbers, items or time</mat-card-subtitle>
+          </mat-card-header>
+          <mat-card-content>
+            <p>Give every draw its own options, draw them all with one tap, and start a countdown from a drawn time.</p>
+            <ul class="features-list">
+              <li>Number, list or time per draw</li>
+              <li>One tap redraw of a single draw</li>
+              <li>Countdown from a drawn time</li>
+              <li>Named lists stored in this browser</li>
+            </ul>
+          </mat-card-content>
+          <mat-card-actions>
+            <button mat-raised-button color="primary">
+              <mat-icon>open_in_new</mat-icon>
+              Open Random Draw
+            </button>
+          </mat-card-actions>
+        </mat-card>
       </div>
     </div>
   `,
@@ -177,6 +202,11 @@ import { RouterLink } from '@angular/router';
         color: white;
       }
 
+      .draw-avatar {
+        background: linear-gradient(135deg, #7b4397 0%, #dc2430 100%);
+        color: white;
+      }
+
       .tool-card mat-card-content {
         flex: 1;
       }
@@ -184,7 +214,7 @@ import { RouterLink } from '@angular/router';
       .tool-card p {
         margin-bottom: 16px;
         line-height: 1.6;
-        color: #666;
+        color: var(--app-muted);
       }
 
       .features-list {
@@ -197,7 +227,7 @@ import { RouterLink } from '@angular/router';
         padding: 4px 0;
         position: relative;
         padding-left: 20px;
-        color: #555;
+        color: var(--app-muted);
       }
 
       .features-list li:before {

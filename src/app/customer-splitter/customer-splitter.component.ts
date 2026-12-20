@@ -128,14 +128,14 @@ interface SheetCopy {
         align-items: center;
         padding: 20px;
         margin: 20px 0;
-        border: 1px dashed rgba(0, 0, 0, 0.35);
+        border: 1px dashed var(--app-border);
         border-radius: 8px;
-        background: #fafafa;
+        background: var(--app-surface-alt);
       }
 
       .drop-zone.has-file {
         border-style: solid;
-        background: #f4fbf8;
+        background: var(--app-surface-alt);
       }
 
       .drop-zone > mat-icon {
@@ -155,7 +155,7 @@ interface SheetCopy {
       }
 
       .drop-zone span {
-        color: rgba(0, 0, 0, 0.64);
+        color: var(--app-muted);
       }
 
       input[type='file'] {
@@ -177,12 +177,12 @@ interface SheetCopy {
       }
 
       .status {
-        background: #eef8f0;
+        background: var(--app-success-surface);
         color: #1b5e20;
       }
 
       .error {
-        background: #fdecea;
+        background: var(--app-danger-surface);
         color: #b71c1c;
       }
 

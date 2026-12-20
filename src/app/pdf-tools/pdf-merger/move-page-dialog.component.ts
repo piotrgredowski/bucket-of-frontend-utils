@@ -141,12 +141,12 @@ export interface MovePageDialogResult {
     
     .page-info h3 {
       margin: 0 0 8px 0;
-      color: #333;
+      color: var(--app-text);
     }
     
     .page-info p {
       margin: 0;
-      color: #666;
+      color: var(--app-muted);
     }
     
     .position-input {
@@ -168,7 +168,7 @@ export interface MovePageDialogResult {
     
     .quick-positions h4 {
       margin: 0 0 16px 0;
-      color: #333;
+      color: var(--app-text);
     }
     
     .position-buttons {
@@ -180,7 +180,7 @@ export interface MovePageDialogResult {
     .position-preview {
       margin-top: 24px;
       padding: 16px;
-      border: 1px solid #ddd;
+      border: 1px solid var(--app-border);
       border-radius: 4px;
       max-height: 300px;
       overflow-y: auto;
@@ -188,7 +188,7 @@ export interface MovePageDialogResult {
     
     .position-preview h4 {
       margin: 0 0 12px 0;
-      color: #333;
+      color: var(--app-text);
     }
     
     .preview-list {
@@ -231,7 +231,7 @@ export interface MovePageDialogResult {
     .move-count {
       font-size: 12px;
       font-weight: 600;
-      color: #666;
+      color: var(--app-muted);
     }
     
     .preview-item.current-page {

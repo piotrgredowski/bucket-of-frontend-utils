@@ -114,7 +114,7 @@ export interface PageRangeDialogResult {
     }
     
     .document-info {
-      color: #666;
+      color: var(--app-muted);
       margin-bottom: 24px;
     }
     
@@ -147,7 +147,7 @@ export interface PageRangeDialogResult {
     
     .preview-section h4 {
       margin: 0 0 8px 0;
-      color: #333;
+      color: var(--app-text);
     }
     
     .page-chips {
@@ -170,7 +170,7 @@ export interface PageRangeDialogResult {
       max-height: 200px;
       overflow-y: auto;
       padding: 8px;
-      border: 1px solid #ddd;
+      border: 1px solid var(--app-border);
       border-radius: 4px;
     }
     

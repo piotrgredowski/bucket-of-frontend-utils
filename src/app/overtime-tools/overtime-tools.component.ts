@@ -189,17 +189,17 @@ import { map } from 'rxjs/operators'; // Import operators
       }
       .chip-listbox-label {
         font-size: 0.9rem;
-        color: rgba(0, 0, 0, 0.6);
+        color: var(--app-muted);
         margin-bottom: 0.25rem;
         margin-left: 4px;
       }
       .mat-chip-listbox {
         width: 100%;
         min-height: 56px;
-        border: 1px solid rgba(0, 0, 0, 0.23);
+        border: 1px solid var(--app-border);
         border-radius: 4px;
         padding: 4px 8px;
-        background: #fff;
+        background: var(--app-surface);
         display: flex;
         align-items: center;
       }
@@ -216,7 +216,7 @@ import { map } from 'rxjs/operators'; // Import operators
       }
       .chip-actions-label {
         font-size: 0.8rem;
-        color: rgba(0, 0, 0, 0.5);
+        color: var(--app-muted);
         margin-left: 0.5rem;
       }
 
